@@ -9,7 +9,7 @@ s = src
 
 # ---- 1. __MMD hook ---------------------------------------------------------
 old = 'window.MMDAPI=i,window.__mmdReady=!0'
-new = ('window.MMDAPI=i,window.__MMD={state:e,api:i,resolvePath:Qg,kit:e,scene:e.scene,pipeline:e.pipeline,shadows:e.shadows,engine:e.engine,camera:e.camera,dirLight:e.dirLight,hemiLight:e.hemiLight,models:G},window.__mmdReady=!0')
+new = ('window.MMDAPI=i,window.__MMD={state:e,api:i,resolvePath:Qg,kit:e,scene:e.scene,pipeline:e.pipeline,shadows:e.shadows,engine:e.engine,camera:e.camera,dirLight:e.dirLight,hemiLight:e.hemiLight,skybox:e.skybox,skyMat:e.skyMat,models:G},window.__mmdReady=!0')
 assert s.count(old) == 1, s.count(old)
 s = s.replace(old, new)
 

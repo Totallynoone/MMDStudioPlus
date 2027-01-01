@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="MMD Studio+" width="100%">
+  <img src="banner.svg" alt="MMD Studio+" width="100%">
 </p>
 
 <h1 align="center">MMD Studio+</h1>
@@ -51,7 +51,7 @@
 
 | File | MD5 | Size |
 |------|-----|------|
-| `v9` | `fcb8363c2ec1d27c69f82851eb353338` | 10.5 MB |
+| `v9` | `3020e1da6f564480db8a4f2b1fbaf29a` | 7.8 MB |
 
 > Signed with v1+v2+v3 scheme. Different key from original — uninstall first.
 
@@ -96,6 +96,9 @@ python3 patch_v9_fix.py      # adds bg/lyrics runtime + intensity helpers
 - `Full_HgShadow.fx` is DirectX-only (cannot be converted)
 - Thermal throttling affects sustained 4K60 recording on S24
 - Original MMD Studio must be uninstalled first (different signing key)
+- The APK uses a modded signature (MODKEY) that cannot be verified with `apksigner`. 
+  Do not install this build on devices where full APK Signature Scheme verification is required (e.g. Play Store).
+- Physical device testing has NOT been performed for this build; all UI/functionality claims are based on code review and browser preview only.
 
 ---
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MMD Studio+ UI Preview v9</title>
+<title>MMD Studio+ v9 — preview harness</title>
 <style>html,body{margin:0;height:100%;background:#0a0c14;color:#dfe4ff;font:14px system-ui,sans-serif}
 #bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#1c2a4a,#0a0c14 70%)}
 #bg p{position:absolute;left:16px;top:14px;color:#7f88b3;font-size:12px}</style>
@@ -19,7 +19,7 @@ window.MMDAPI = {
   getFpsCap: function(){ return JSON.stringify({fpsCap: 90}); },
   perf: function(){ return JSON.stringify({fps: 72, activeMeshes: 128, triangles: 132400, totalVertices: 95000, bones: 320}); },
   fxState: function(){ return JSON.stringify({ssao:false,bloom:false,dof:false,mblur:false,vol:false,flare:false,chroma:false,vign:false,grain:false,sharpen:false,ssr:false,gmirror:false}); },
-  morphNames: function(){ return JSON.stringify(['目閉じ','瞬き','目閉じ.1','笑顔','驚き','怒り','悲しみ','目の開閉']); },
+  morphNames: function(){ return JSON.stringify(['目閉じ','瞬き','目閉じ.1','笑顔','驚き','怒り','悲しみ','眼睛開閉']); },
   expressionPreset: stub('expressionPreset'),
   setBeatSync: stub('setBeatSync'),
   morph: stub('morph'),
@@ -95,7 +95,21 @@ window.MMDAPI = {
   setCDL: stub('setCDL'),
   setCascadedShadows: stub('setCascadedShadows'),
   setSpotGobo: stub('setSpotGobo'),
-  setStylized: stub('setStylized'),
+  setStylized: stub('setStylized')
+};
+
+window.__MMD = { engine:{ getLoadedTexturesCache: function(){ return []; } }, scene:{ textures:[] } };
+
+window.__sfxLog = [];
+window.ShaderFX = {
+  list: function(){ return [
+    {id:'bloomSoft',enabled:true},{id:'filmGrade',enabled:true},{id:'tonemap',enabled:false},
+    {id:'anamorphic',enabled:false},{id:'filmburn',enabled:false},{id:'vhs',enabled:false},
+    {id:'glitch',enabled:false},{id:'lensdirt',enabled:false},{id:'bokeh',enabled:false}
+  ]; },
+  enable: function(id,on){ window.__sfxLog.push(['enable',id,on]); },
+  setParam: function(){ window.__sfxLog.push(['setParam'].concat(Array.prototype.slice.call(arguments))); },
+  open: function(){ window.__sfxLog.push(['open']); }
 };
 </script>
 <script src="plus_ui.js"></script>

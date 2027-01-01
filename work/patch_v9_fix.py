@@ -7,7 +7,7 @@
 s = open('index-plus.js').read()
 
 # ---- 1. new API wrappers ----
-new_api = ''',
+new_api = '''
 setBgImage(e){try{window.__MMDplus&&window.__MMDplus.setBgImage(e)}catch(e){L.warn(`setBgImage: `+e)}},
 setBgVideo(e){try{window.__MMDplus&&window.__MMDplus.setBgVideo(e)}catch(e){L.warn(`setBgVideo: `+e)}},
 setBgOpacity(e){try{window.__MMDplus&&window.__MMDplus.setBgOpacity(e)}catch(e){L.warn(`setBgOpacity: `+e)}},
@@ -50,23 +50,78 @@ runtime_code = '''
   var bgImg = null, bgVid = null, bgMode = 'none', bgOpacity = 1;
   var lyricsText = '', lyricsMode = 'karaoke', lyricsProgress = 0;
 
-  function setBgMode(mode) {
-    bgMode = (mode === 'image' || mode === 'video') ? mode : 'none';
-    updateBg();
-    syncCanvasAlpha();
+  // Track skybox state to restore properly.
+  // Captured state = exactly what was showing BEFORE a bg image/video hid it,
+  // so clearBg() restores the user's prior choice (solid color / HDR sky /
+  // gradient / default) instead of forcing the default gradient sky.
+  var skyboxWasEnabled = null;
+  var originalSkyMaterial = null;
+  var originalClearColor = null;
+  var skyHidden = false; // true only while a bg image/video is hiding the skybox
+
+  function captureSkyboxState(mmd) {
+    if (!mmd || !mmd.skybox) return;
+    var skybox = mmd.skybox;
+    if (skyboxWasEnabled === null) {
+      skyboxWasEnabled = skybox.isEnabled ? skybox.isEnabled() : true;
+    }
+    if (!originalSkyMaterial && skybox.material !== undefined) {
+      originalSkyMaterial = skybox.material;
+    }
+    var scene = mmd.scene;
+    if (scene && scene.clearColor) {
+      originalClearColor = (scene.clearColor.clone
+        ? scene.clearColor.clone()
+        : scene.clearColor);
+    }
   }
 
-  function syncCanvasAlpha() {
+  function setBgMode(mode) {
+    var mmd = window.__MMD;
+    captureSkyboxState(mmd);
+    bgMode = (mode === 'image' || mode === 'video') ? mode : 'none';
+    updateBg();
+    syncCanvasAlpha(mmd);
+  }
+
+  function syncCanvasAlpha(mmd) {
     try {
-      var mmd = window.__MMD;
+      if (!mmd) mmd = window.__MMD;
       if (!mmd || !mmd.scene) return;
       var scene = mmd.scene;
+      var skybox = mmd.skybox;
       if (bgMode === 'image' || bgMode === 'video') {
         scene.clearColor = new F(0, 0, 0, 0);
         document.body.style.background = 'transparent';
+        // Disable skybox so background image/video shows through
+        if (skybox && skybox.setEnabled) {
+          skybox.setEnabled(false);
+        }
+        skyHidden = true;
       } else {
-        scene.clearColor = new F(.04, .05, .09, 1);
-        document.body.style.background = '#0a0c14';
+        // Only restore if we actually hid the skybox. clearBg() without an
+        // active background must leave the app's own sky/clearColor untouched.
+        if (skyHidden) {
+          skyHidden = false;
+          if (originalClearColor && scene.clearColor.copyFrom) {
+            scene.clearColor.copyFrom(originalClearColor);
+          } else if (originalClearColor) {
+            scene.clearColor = originalClearColor;
+          } else {
+            scene.clearColor = new F(.04, .05, .09, 1);
+          }
+          document.body.style.background = '#0a0c14';
+          if (skybox && skybox.setEnabled) {
+            if (skyboxWasEnabled) {
+              skybox.setEnabled(true);
+            } else if (skybox.isEnabled && skybox.isEnabled()) {
+              skybox.setEnabled(false);
+            }
+            if (originalSkyMaterial && skybox.material !== originalSkyMaterial) {
+              skybox.material = originalSkyMaterial;
+            }
+          }
+        }
       }
     } catch (e) {
       console.warn('[Plus] syncCanvasAlpha failed:', e);
