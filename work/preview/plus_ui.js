@@ -276,6 +276,12 @@
           ['flare','Lens Flare'],['chroma','ChromAberr'],['vign','Vignette'],['grain','Grain'],
           ['sharpen','Sharpen'],['ssr','SSR'],['gmirror','GroundMir'],['glow','Glow']
         ], 'ppu-fx', null).innerHTML +
+      '</div></div>' +
+      '<div class="ppu-row"><div class="ppu-lbl">Mirror Quality</div><div class="ppu-g" id="ppu-mirq">' +
+        btns([['low','Low'],['mid','Med'],['high','High']], 'ppu-mirq', null).innerHTML +
+      '</div></div>' +
+      '<div class="ppu-row"><div class="ppu-g">' +
+        '<button type="button" class="ppu-btn" id="ppu-crazy-mirror">CRAZY MIRROR</button>' +
       '</div></div>'
     ));
     body.appendChild(sec('TONEMAP',
@@ -754,6 +760,43 @@
         fxApply(k, on);
       });
     });
+
+    // Mirror quality selector
+    var mirqState = { active: false, current: 'mid' };
+    document.querySelectorAll('#ppu-mirq .ppu-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-v');
+        var on = !b.classList.contains('ppu-on');
+        b.classList.toggle('ppu-on', on);
+        if (on && mirqState.active) {
+          run('setMirrorQuality', k);
+          mirqState.current = k;
+        }
+      });
+    });
+
+    // Track ground mirror state for mirror quality button
+    var gmirrorActive = false;
+    fxApply = (function (orig) {
+      return function (k, on) {
+        orig(k, on);
+        if (k === 'gmirror') {
+          gmirrorActive = on;
+          if (on && mirqState.current !== 'mid') {
+            run('setMirrorQuality', mirqState.current);
+          }
+        }
+      };
+    })(fxApply);
+
+    // CRAZY MIRROR button
+    var crazyBtn = document.getElementById('ppu-crazy-mirror');
+    if (crazyBtn) {
+      crazyBtn.addEventListener('click', function () {
+        this.classList.toggle('ppu-on');
+        run('crazyMirror');
+      });
+    }
 
     document.querySelectorAll('#ppu-sfx .ppu-btn').forEach(function (b) {
       b.addEventListener('click', function () {

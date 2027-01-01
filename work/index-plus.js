@@ -1769,6 +1769,12 @@ function __fpsUiToggle(open){
           ['flare','Lens Flare'],['chroma','ChromAberr'],['vign','Vignette'],['grain','Grain'],
           ['sharpen','Sharpen'],['ssr','SSR'],['gmirror','GroundMir'],['glow','Glow']
         ], 'ppu-fx', null).innerHTML +
+      '</div></div>' +
+      '<div class="ppu-row"><div class="ppu-lbl">Mirror Quality</div><div class="ppu-g" id="ppu-mirq">' +
+        btns([['low','Low'],['mid','Med'],['high','High']], 'ppu-mirq', null).innerHTML +
+      '</div></div>' +
+      '<div class="ppu-row"><div class="ppu-g">' +
+        '<button type="button" class="ppu-btn" id="ppu-crazy-mirror">CRAZY MIRROR</button>' +
       '</div></div>'
     ));
     body.appendChild(sec('TONEMAP',
@@ -2247,6 +2253,43 @@ function __fpsUiToggle(open){
         fxApply(k, on);
       });
     });
+
+    // Mirror quality selector
+    var mirqState = { active: false, current: 'mid' };
+    document.querySelectorAll('#ppu-mirq .ppu-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-v');
+        var on = !b.classList.contains('ppu-on');
+        b.classList.toggle('ppu-on', on);
+        if (on && mirqState.active) {
+          run('setMirrorQuality', k);
+          mirqState.current = k;
+        }
+      });
+    });
+
+    // Track ground mirror state for mirror quality button
+    var gmirrorActive = false;
+    fxApply = (function (orig) {
+      return function (k, on) {
+        orig(k, on);
+        if (k === 'gmirror') {
+          gmirrorActive = on;
+          if (on && mirqState.current !== 'mid') {
+            run('setMirrorQuality', mirqState.current);
+          }
+        }
+      };
+    })(fxApply);
+
+    // CRAZY MIRROR button
+    var crazyBtn = document.getElementById('ppu-crazy-mirror');
+    if (crazyBtn) {
+      crazyBtn.addEventListener('click', function () {
+        this.classList.toggle('ppu-on');
+        run('crazyMirror');
+      });
+    }
 
     document.querySelectorAll('#ppu-sfx .ppu-btn').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -2908,7 +2951,10 @@ setLyricsStyle(e){try{window.__MMDplus&&window.__MMDplus.setLyricsStyle(e)}catch
 clearLyrics(){try{window.__MMDplus&&window.__MMDplus.clearLyrics()}catch(e){L.warn(`clearLyrics: `+e)}},
 setLyricsProgress(e){try{window.__MMDplus&&window.__MMDplus.setLyricsProgress(e)}catch(e){L.warn(`setLyricsProgress: `+e)}},
 setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e){L.warn(`setLyricsMode: `+e)}},
-},a=`msaa.fxaa.dpr.bloom.exposure.contrast.toneMapping.fog.wireframe.ground.sky.light.groundShadow.setGroundSize.setHandRibbon.setHandSparks.setFireworks.setCandleFlames.setStageLights.setHandThreads.setHandBlossoms.setLaserEyes.setAuraRing.setSummoningCircle.setHolyLight.setStageBrightness.clothEnable.clothAnchor.clothSet.clothBodyEnable.clothBodySet.speed.volume.loop.physics.ik.setIKVisual.setMotionFade.setMotionMirror.setMotionReverse.setBeatStrength.applyFilterPreset.applyLightPreset.setBodyUvDecalAssetOn.setBodyUvDecalAllAlpha.setDecalSlotTexture.setClothesVisible.setMatCategoryHidden.setMaterialVisible.setDecalSlotVisible.setBlushSweatOn.setBlushSweatParam.setBgOpacity.clearBg.setLyrics.setLyricsStyle.clearLyrics.setLyricsProgress.setLyricsMode.fov.autoRotate.panLimit.setGroundMirror.setSSR.setGroundReflection.setMotionBlur.setDOF.setLUT.setSaturation.setHueShift.setVignette.setChromaticAberration.setSharpen.setGrain.setSSAO.setShadowQuality.setBloomFine.setToneMappingStyle.setVolumetricLight.setEnvironmentMap.setDepthOfField.setLensFlare.setFXAA.setConvolution.setLookPreset.setWhiteBalance.setColorGrading.setColorLUT.setColorSplit.setAgX.setCDL.setCascadedShadows.setDissolve.setSpotGobo.setHeadFollow.setStylizedPreset.setSceneBackground.setSpotlightFollow.setAmbientParticles.setParticleDensity.setMonoFilter.setInvertFilter.setRetroFilter.setLetterbox.setFpsCap.setWatermark`.split(`.`),s=i,c=new Map,l=null,u=!1,d=(e,t)=>e===`setFluidParam`||e===`clothSet`||e===`clothBodySet`?e+`:`+String(t[0]):e,f=()=>{l&&clearTimeout(l),l=setTimeout(()=>{l=null;try{localStorage.setItem(`mmd_replay`,JSON.stringify([...c.values()]))}catch{}},300)};for(let e of a){let t=s[e];typeof t==`function`&&(s[e]=(...n)=>(u||(c.set(d(e,n),{name:e,args:n}),f()),t(...n)))}try{if(!localStorage.getItem(`mmd_profile`)){u=!0;try{s.qualityPreset(`s24`)}finally{u=!1}localStorage.setItem(`mmd_profile`,`s24`),L.info(`S24 balanced profile applied (first run)`)}}catch{}try{let e=JSON.parse(localStorage.getItem(`mmd_replay`)||`[]`);if(Array.isArray(e)&&e.length){u=!0;let t=new Set([`setFluidForceAll`,`setFluidHair`,...new Set([`skinWet`,`skinSweat`,`setSkinSSS`,`skinGlow`,`skinSphere`,`fluidGlow`,`setSkinLook`,`setFigureParam`,`setFigureShade`,`setFluidParam`,`setFluidDebug`]),`setBellyRulerOn`,`setBellyRulerParam`,`setBodyStickerVisible`,`setBodyStickerParam`]);L.info(`Replaying `+e.length+` persisted settings…`);let n=0;for(let r of e)if(!t.has(r.name))try{s[r.name]?.(...Array.isArray(r.args)?r.args:[]),n++}catch{}u=!1,L.info(`Replayed `+n+`/`+e.length+` persisted settings`)}}catch{}for(let k in i)if(typeof i[k]===`function`){let f=i[k];i[k]=function(...a){window.__mmdDirty=!0;return f.apply(this,a)}}window.MMDAPI=i,window.__MMD={state:e,api:i,resolvePath:Qg,kit:e,scene:e.scene,pipeline:e.pipeline,shadows:e.shadows,engine:e.engine,camera:e.camera,dirLight:e.dirLight,hemiLight:e.hemiLight,models:G},window.__mmdReady=!0,$(`onReady`,{physics:G.hasPhysics})}var e_=new I(0,-98,0);async function t_(e){{let t=await n_(e);if(t.available)return t;L.warn(`Ammo 初始化失败，回退 Havok`)}return r_(e)}async function n_(e){try{let{MmdAmmoJSPlugin:t}=await o(async()=>{let{MmdAmmoJSPlugin:e}=await import(`./mmd-qR8NzYir.js`).then(e=>e.o);return{MmdAmmoJSPlugin:e}},__vite__mapDeps([2,1,0]),import.meta.url),n=await o(()=>import(`./mmd-qR8NzYir.js`).then(e=>e.t),__vite__mapDeps([2,1,0]),import.meta.url),r=new t(!0,await(n.default??n)(),null);e.enablePhysics(e_,r);try{let e=r;e.setFixedTimeStep?.(1/120),e.setMaxSteps?.(10),L.info(`Ammo fixed timestep → 1/120, maxSteps=10`)}catch(e){L.warn(`Ammo setFixedTimeStep failed: `+e)}return L.info(`MmdAmmoJSPlugin (Bullet) ready — gravity (0,-98,0), MMD native spring joints`),{available:!0,backend:`ammo`,havokPlugin:null}}catch(e){return L.error(`Ammo init failed: `+e),{available:!1,backend:`ammo`,havokPlugin:null}}}async function r_(e){try{let{HavokPlugin:t}=await o(async()=>{let{HavokPlugin:e}=await import(`./babylon-OsZUAeS7.js`).then(e=>e.o);return{HavokPlugin:e}},__vite__mapDeps([0,1]),import.meta.url),{default:n}=await o(async()=>{let{default:e}=await import(`./babylon-OsZUAeS7.js`).then(e=>e.n);return{default:e}},__vite__mapDeps([0,1]),import.meta.url),r=(await o(async()=>{let{default:e}=await import(`./babylon-OsZUAeS7.js`).then(e=>e.r);return{default:e}},__vite__mapDeps([0,1]),import.meta.url)).default,i=new t(!0,await n({locateFile:()=>r}));return e.enablePhysics(e_,i),L.info(`Havok physics engine ready — gravity (0,-98,0), substep 1/180, max 6/frame`),{available:!0,backend:`havok`,havokPlugin:i}}catch(e){return L.error(`Havok init failed: `+e),{available:!1,backend:`havok`,havokPlugin:null}}}function i_(e,t){try{window.AndroidBridge?.pushEvent(e,JSON.stringify(t??null))}catch{}}async function a_(){let e=document.getElementById(`render-canvas`),t=window.AndroidBridge??null;L.setBridge(t),L.installGlobalHooks(),L.info(`Boot: bridge=${t?`android`:`browser`}`),L.onChange(()=>{}),await Mu.init(t);let n=Me(e),r=await t_(n.scene);r.havokPlugin&&G.attachHavok(r.havokPlugin),G.init(n,r.available),$g(n),function(){try{__installPlusUi()}catch(e){L.warn(`Plus UI init failed: `+e)}}(),L.info(`MMD Studio booted (MMDAPI exposed)`)}a_().catch(e=>{let t=e instanceof Error?e.stack||e.message:String(e);L.error(`BOOT FATAL: `+t),i_(`onFatal`,{message:t.slice(0,800)})});
+setMirrorQuality(e){try{window.__MMDplusMirror&&window.__MMDplusMirror.setMirrorQuality(e)}catch(e){L.warn(`setMirrorQuality: `+e)}},
+setGroundMirrorLevel(e){try{window.__MMDplusMirror&&window.__MMDplusMirror.setGroundMirrorLevel(e)}catch(e){L.warn(`setGroundMirrorLevel: `+e)}},
+crazyMirror(){try{window.__MMDplusMirror&&window.__MMDplusMirror.crazyMirror()}catch(e){L.warn(`crazyMirror: `+e)}},
+},a=`msaa.fxaa.dpr.bloom.exposure.contrast.toneMapping.fog.wireframe.ground.sky.light.groundShadow.setGroundSize.setHandRibbon.setHandSparks.setFireworks.setCandleFlames.setStageLights.setHandThreads.setHandBlossoms.setLaserEyes.setAuraRing.setSummoningCircle.setHolyLight.setStageBrightness.clothEnable.clothAnchor.clothSet.clothBodyEnable.clothBodySet.speed.volume.loop.physics.ik.setIKVisual.setMotionFade.setMotionMirror.setMotionReverse.setBeatStrength.applyFilterPreset.applyLightPreset.setBodyUvDecalAssetOn.setBodyUvDecalAllAlpha.setDecalSlotTexture.setClothesVisible.setMatCategoryHidden.setMaterialVisible.setDecalSlotVisible.setBlushSweatOn.setBlushSweatParam.setBgOpacity.clearBg.setLyrics.setLyricsStyle.clearLyrics.setLyricsProgress.setLyricsMode.setMirrorQuality.setGroundMirrorLevel.crazyMirror.fov.autoRotate.panLimit.setGroundMirror.setSSR.setGroundReflection.setMotionBlur.setDOF.setLUT.setSaturation.setHueShift.setVignette.setChromaticAberration.setSharpen.setGrain.setSSAO.setShadowQuality.setBloomFine.setToneMappingStyle.setVolumetricLight.setEnvironmentMap.setDepthOfField.setLensFlare.setFXAA.setConvolution.setLookPreset.setWhiteBalance.setColorGrading.setColorLUT.setColorSplit.setAgX.setCDL.setCascadedShadows.setDissolve.setSpotGobo.setHeadFollow.setStylizedPreset.setSceneBackground.setSpotlightFollow.setAmbientParticles.setParticleDensity.setMonoFilter.setInvertFilter.setRetroFilter.setLetterbox.setFpsCap.setWatermark`.split(`.`),s=i,c=new Map,l=null,u=!1,d=(e,t)=>e===`setFluidParam`||e===`clothSet`||e===`clothBodySet`?e+`:`+String(t[0]):e,f=()=>{l&&clearTimeout(l),l=setTimeout(()=>{l=null;try{localStorage.setItem(`mmd_replay`,JSON.stringify([...c.values()]))}catch{}},300)};for(let e of a){let t=s[e];typeof t==`function`&&(s[e]=(...n)=>(u||(c.set(d(e,n),{name:e,args:n}),f()),t(...n)))}try{if(!localStorage.getItem(`mmd_profile`)){u=!0;try{s.qualityPreset(`s24`)}finally{u=!1}localStorage.setItem(`mmd_profile`,`s24`),L.info(`S24 balanced profile applied (first run)`)}}catch{}try{let e=JSON.parse(localStorage.getItem(`mmd_replay`)||`[]`);if(Array.isArray(e)&&e.length){u=!0;let t=new Set([`setFluidForceAll`,`setFluidHair`,...new Set([`skinWet`,`skinSweat`,`setSkinSSS`,`skinGlow`,`skinSphere`,`fluidGlow`,`setSkinLook`,`setFigureParam`,`setFigureShade`,`setFluidParam`,`setFluidDebug`]),`setBellyRulerOn`,`setBellyRulerParam`,`setBodyStickerVisible`,`setBodyStickerParam`]);L.info(`Replaying `+e.length+` persisted settings…`);let n=0;for(let r of e)if(!t.has(r.name))try{s[r.name]?.(...Array.isArray(r.args)?r.args:[]),n++}catch{}u=!1,L.info(`Replayed `+n+`/`+e.length+` persisted settings`)}}catch{}for(let k in i)if(typeof i[k]===`function`){let f=i[k];i[k]=function(...a){window.__mmdDirty=!0;return f.apply(this,a)}}window.MMDAPI=i,window.__MMD={state:e,api:i,resolvePath:Qg,kit:e,scene:e.scene,pipeline:e.pipeline,shadows:e.shadows,engine:e.engine,camera:e.camera,dirLight:e.dirLight,hemiLight:e.hemiLight,models:G},window.__mmdReady=!0,$(`onReady`,{physics:G.hasPhysics})}var e_=new I(0,-98,0);async function t_(e){{let t=await n_(e);if(t.available)return t;L.warn(`Ammo 初始化失败，回退 Havok`)}return r_(e)}async function n_(e){try{let{MmdAmmoJSPlugin:t}=await o(async()=>{let{MmdAmmoJSPlugin:e}=await import(`./mmd-qR8NzYir.js`).then(e=>e.o);return{MmdAmmoJSPlugin:e}},__vite__mapDeps([2,1,0]),import.meta.url),n=await o(()=>import(`./mmd-qR8NzYir.js`).then(e=>e.t),__vite__mapDeps([2,1,0]),import.meta.url),r=new t(!0,await(n.default??n)(),null);e.enablePhysics(e_,r);try{let e=r;e.setFixedTimeStep?.(1/120),e.setMaxSteps?.(10),L.info(`Ammo fixed timestep → 1/120, maxSteps=10`)}catch(e){L.warn(`Ammo setFixedTimeStep failed: `+e)}return L.info(`MmdAmmoJSPlugin (Bullet) ready — gravity (0,-98,0), MMD native spring joints`),{available:!0,backend:`ammo`,havokPlugin:null}}catch(e){return L.error(`Ammo init failed: `+e),{available:!1,backend:`ammo`,havokPlugin:null}}}async function r_(e){try{let{HavokPlugin:t}=await o(async()=>{let{HavokPlugin:e}=await import(`./babylon-OsZUAeS7.js`).then(e=>e.o);return{HavokPlugin:e}},__vite__mapDeps([0,1]),import.meta.url),{default:n}=await o(async()=>{let{default:e}=await import(`./babylon-OsZUAeS7.js`).then(e=>e.n);return{default:e}},__vite__mapDeps([0,1]),import.meta.url),r=(await o(async()=>{let{default:e}=await import(`./babylon-OsZUAeS7.js`).then(e=>e.r);return{default:e}},__vite__mapDeps([0,1]),import.meta.url)).default,i=new t(!0,await n({locateFile:()=>r}));return e.enablePhysics(e_,i),L.info(`Havok physics engine ready — gravity (0,-98,0), substep 1/180, max 6/frame`),{available:!0,backend:`havok`,havokPlugin:i}}catch(e){return L.error(`Havok init failed: `+e),{available:!1,backend:`havok`,havokPlugin:null}}}function i_(e,t){try{window.AndroidBridge?.pushEvent(e,JSON.stringify(t??null))}catch{}}async function a_(){let e=document.getElementById(`render-canvas`),t=window.AndroidBridge??null;L.setBridge(t),L.installGlobalHooks(),L.info(`Boot: bridge=${t?`android`:`browser`}`),L.onChange(()=>{}),await Mu.init(t);let n=Me(e),r=await t_(n.scene);r.havokPlugin&&G.attachHavok(r.havokPlugin),G.init(n,r.available),$g(n),function(){try{__installPlusUi()}catch(e){L.warn(`Plus UI init failed: `+e)}}(),L.info(`MMD Studio booted (MMDAPI exposed)`)}a_().catch(e=>{let t=e instanceof Error?e.stack||e.message:String(e);L.error(`BOOT FATAL: `+t),i_(`onFatal`,{message:t.slice(0,800)})});
 /* ---- MMD Studio+ Background & Lyrics Runtime ---- */
 (function () {
   'use strict';
@@ -3073,6 +3119,129 @@ setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e
     '@keyframes mmd-lyric-scroll{0%{transform:translateY(100vh);}100%{transform:translateY(-100vh);}}'
   ].join('');
   document.head.appendChild(style);
+})();
+
+/* ---- MMD Studio+ Mirror & Reflection Runtime ---- */
+(function () {
+  'use strict';
+
+  // Mirror texture reference
+  var mirrorTexture = null;
+  var ssrQuality = 'mid';
+
+  function setMirrorQuality(quality) {
+    try {
+      var mmd = window.__MMD;
+      if (!mmd || !mmd.scene || !mmd.mirrorTexture) {
+        console.log('[Mirror] Mirror not active, quality cannot be applied');
+        return;
+      }
+
+      mirrorTexture = mmd.mirrorTexture;
+
+      var res = quality === 'low' ? 256 : quality === 'high' ? 1024 : 512;
+      var blurKernel = quality === 'low' ? 8 : quality === 'high' ? 32 : 16;
+      var level = quality === 'low' ? 0.5 : quality === 'high' ? 0.9 : 0.85;
+
+      if (mirrorTexture && mirrorTexture.renderList && mirrorTexture.renderList.length > 0) {
+        var oldRenderList = mirrorTexture.renderList.slice();
+        mirrorTexture.dispose();
+
+        var newMirror = new _(`groundMirror`, {width: res, height: res}, mmd.scene, true);
+        newMirror.mirrorPlane = new d(0, -1, 0, 0);
+        newMirror.adaptiveBlurKernel = blurKernel;
+        newMirror.level = level;
+        newMirror.renderList = oldRenderList;
+
+        mmd.mirrorTexture = newMirror;
+
+        var ground = mmd.scene.getMeshByName('ground');
+        if (ground && ground.material) {
+          ground.material.reflectionTexture = newMirror;
+        }
+
+        console.log('[Mirror] Quality set to ' + quality + ' (' + res + 'px, blur=' + blurKernel + ')');
+      }
+    } catch (e) {
+      console.warn('[Mirror] setMirrorQuality failed:', e);
+    }
+  }
+
+  function setGroundMirrorLevel(level) {
+    try {
+      var mmd = window.__MMD;
+      if (!mmd || !mmd.mirrorTexture) return;
+
+      var clamped = Math.max(0, Math.min(1, Number(level) || 0));
+      mmd.mirrorTexture.level = clamped;
+
+      var ground = mmd.scene.getMeshByName('ground');
+      if (ground && ground.material && ground.material.reflectionTexture) {
+        ground.material.reflectionTexture.level = clamped;
+      }
+
+      console.log('[Mirror] Ground mirror level set to ' + clamped.toFixed(2));
+    } catch (e) {
+      console.warn('[Mirror] setGroundMirrorLevel failed:', e);
+    }
+  }
+
+  function crazyMirror() {
+    try {
+      var api = window.MMDAPI;
+      if (!api) return;
+
+      console.log('[Mirror] Activating CRAZY MIRROR look...');
+
+      // SSR high quality
+      api.setSSR(true, 'high');
+      ssrQuality = 'high';
+
+      // Ground mirror at high quality
+      api.setGroundMirror(true);
+
+      // Boost bloom
+      api.bloom(true, 0.5);
+
+      // Rim light for edge highlights
+      api.setRimLight(true, 1.8, '#4488ff');
+
+      // Cinematic tone mapping
+      api.setToneMappingStyle('film');
+
+      // Color grading
+      api.setColorGrading('shadows', -20, 15, 0);
+      api.setColorGrading('highlights', 15, -5, 0);
+
+      // Vignette
+      api.setVignette(true, 0.5);
+
+      // Chromatic aberration
+      api.setChromaticAberration(true, 12);
+
+      console.log('[Mirror] CRAZY MIRROR activated! SSR + Mirror + Bloom + Rim + Film + Color + Vignette + ChromAberr');
+    } catch (e) {
+      console.warn('[Mirror] crazyMirror failed:', e);
+    }
+  }
+
+  window.__MMDplusMirror = {
+    setMirrorQuality: setMirrorQuality,
+    setGroundMirrorLevel: setGroundMirrorLevel,
+    crazyMirror: crazyMirror
+  };
+
+  // Auto-initialize on scene ready
+  var initCheck = setInterval(function() {
+    if (window.__MMD && window.__MMD.scene) {
+      clearInterval(initCheck);
+      var ground = window.__MMD.scene.getMeshByName('ground');
+      if (ground) {
+        console.log('[Mirror] Mirror runtime ready');
+      }
+    }
+  }, 500);
+
 })();
 
 /* ---- MMD Studio+ Expression & Morph Intensity Runtime ---- */

@@ -17,6 +17,9 @@ setLyricsStyle(e){try{window.__MMDplus&&window.__MMDplus.setLyricsStyle(e)}catch
 clearLyrics(){try{window.__MMDplus&&window.__MMDplus.clearLyrics()}catch(e){L.warn(`clearLyrics: `+e)}},
 setLyricsProgress(e){try{window.__MMDplus&&window.__MMDplus.setLyricsProgress(e)}catch(e){L.warn(`setLyricsProgress: `+e)}},
 setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e){L.warn(`setLyricsMode: `+e)}},
+setMirrorQuality(e){try{window.__MMDplusMirror&&window.__MMDplusMirror.setMirrorQuality(e)}catch(e){L.warn(`setMirrorQuality: `+e)}},
+setGroundMirrorLevel(e){try{window.__MMDplusMirror&&window.__MMDplusMirror.setGroundMirrorLevel(e)}catch(e){L.warn(`setGroundMirrorLevel: `+e)}},
+crazyMirror(){try{window.__MMDplusMirror&&window.__MMDplusMirror.crazyMirror()}catch(e){L.warn(`crazyMirror: `+e)}},
 '''
 
 # insert before the final method close of object 'i' - anchor: the end of setWatermark def + the replay array start
@@ -26,7 +29,7 @@ s = s.replace(marker, new_api + '},a=`msaa.fxaa.dpr.bloom')
 
 # ---- 2. replay list ----
 old_seg = '.setBlushSweatParam.fov.autoRotate'
-new_seg = '.setBlushSweatParam.setBgOpacity.clearBg.setLyrics.setLyricsStyle.clearLyrics.setLyricsProgress.setLyricsMode.fov.autoRotate'
+new_seg = '.setBlushSweatParam.setBgOpacity.clearBg.setLyrics.setLyricsStyle.clearLyrics.setLyricsProgress.setLyricsMode.setMirrorQuality.setGroundMirrorLevel.crazyMirror.fov.autoRotate'
 assert s.count(old_seg) == 1, f"replay seg count: {s.count(old_seg)}"
 s = s.replace(old_seg, new_seg)
 
@@ -196,6 +199,129 @@ runtime_code = '''
     '@keyframes mmd-lyric-scroll{0%{transform:translateY(100vh);}100%{transform:translateY(-100vh);}}'
   ].join('');
   document.head.appendChild(style);
+})();
+
+/* ---- MMD Studio+ Mirror & Reflection Runtime ---- */
+(function () {
+  'use strict';
+
+  // Mirror texture reference
+  var mirrorTexture = null;
+  var ssrQuality = 'mid';
+
+  function setMirrorQuality(quality) {
+    try {
+      var mmd = window.__MMD;
+      if (!mmd || !mmd.scene || !mmd.mirrorTexture) {
+        console.log('[Mirror] Mirror not active, quality cannot be applied');
+        return;
+      }
+
+      mirrorTexture = mmd.mirrorTexture;
+
+      var res = quality === 'low' ? 256 : quality === 'high' ? 1024 : 512;
+      var blurKernel = quality === 'low' ? 8 : quality === 'high' ? 32 : 16;
+      var level = quality === 'low' ? 0.5 : quality === 'high' ? 0.9 : 0.85;
+
+      if (mirrorTexture && mirrorTexture.renderList && mirrorTexture.renderList.length > 0) {
+        var oldRenderList = mirrorTexture.renderList.slice();
+        mirrorTexture.dispose();
+
+        var newMirror = new _(`groundMirror`, {width: res, height: res}, mmd.scene, true);
+        newMirror.mirrorPlane = new d(0, -1, 0, 0);
+        newMirror.adaptiveBlurKernel = blurKernel;
+        newMirror.level = level;
+        newMirror.renderList = oldRenderList;
+
+        mmd.mirrorTexture = newMirror;
+
+        var ground = mmd.scene.getMeshByName('ground');
+        if (ground && ground.material) {
+          ground.material.reflectionTexture = newMirror;
+        }
+
+        console.log('[Mirror] Quality set to ' + quality + ' (' + res + 'px, blur=' + blurKernel + ')');
+      }
+    } catch (e) {
+      console.warn('[Mirror] setMirrorQuality failed:', e);
+    }
+  }
+
+  function setGroundMirrorLevel(level) {
+    try {
+      var mmd = window.__MMD;
+      if (!mmd || !mmd.mirrorTexture) return;
+
+      var clamped = Math.max(0, Math.min(1, Number(level) || 0));
+      mmd.mirrorTexture.level = clamped;
+
+      var ground = mmd.scene.getMeshByName('ground');
+      if (ground && ground.material && ground.material.reflectionTexture) {
+        ground.material.reflectionTexture.level = clamped;
+      }
+
+      console.log('[Mirror] Ground mirror level set to ' + clamped.toFixed(2));
+    } catch (e) {
+      console.warn('[Mirror] setGroundMirrorLevel failed:', e);
+    }
+  }
+
+  function crazyMirror() {
+    try {
+      var api = window.MMDAPI;
+      if (!api) return;
+
+      console.log('[Mirror] Activating CRAZY MIRROR look...');
+
+      // SSR high quality
+      api.setSSR(true, 'high');
+      ssrQuality = 'high';
+
+      // Ground mirror at high quality
+      api.setGroundMirror(true);
+
+      // Boost bloom
+      api.bloom(true, 0.5);
+
+      // Rim light for edge highlights
+      api.setRimLight(true, 1.8, '#4488ff');
+
+      // Cinematic tone mapping
+      api.setToneMappingStyle('film');
+
+      // Color grading
+      api.setColorGrading('shadows', -20, 15, 0);
+      api.setColorGrading('highlights', 15, -5, 0);
+
+      // Vignette
+      api.setVignette(true, 0.5);
+
+      // Chromatic aberration
+      api.setChromaticAberration(true, 12);
+
+      console.log('[Mirror] CRAZY MIRROR activated! SSR + Mirror + Bloom + Rim + Film + Color + Vignette + ChromAberr');
+    } catch (e) {
+      console.warn('[Mirror] crazyMirror failed:', e);
+    }
+  }
+
+  window.__MMDplusMirror = {
+    setMirrorQuality: setMirrorQuality,
+    setGroundMirrorLevel: setGroundMirrorLevel,
+    crazyMirror: crazyMirror
+  };
+
+  // Auto-initialize on scene ready
+  var initCheck = setInterval(function() {
+    if (window.__MMD && window.__MMD.scene) {
+      clearInterval(initCheck);
+      var ground = window.__MMD.scene.getMeshByName('ground');
+      if (ground) {
+        console.log('[Mirror] Mirror runtime ready');
+      }
+    }
+  }, 500);
+
 })();
 
 /* ---- MMD Studio+ Expression & Morph Intensity Runtime ---- */
