@@ -1,0 +1,14 @@
+# Build artifacts & signing
+work/MMDStudio-Plus-*-unsigned.apk
+work/MMDStudio-Plus-*.idsig
+work/test*.apk
+work/apktool*/
+mmdplus.keystore
+*.apk.idsig
+
+# Editor / OS junk
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
