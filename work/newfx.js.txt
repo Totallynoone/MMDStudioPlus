@@ -1,0 +1,108 @@
+    {
+      id: 'godrays', name: 'God Rays',
+      desc: 'Volumetric light shafts (radial from screen centre)',
+      params: [
+        { k: 'strength', label: 'Strength', min: 0, max: 2, step: 0.01, def: 0.35 },
+        { k: 'decay', label: 'Decay', min: 0.5, max: 1, step: 0.01, def: 0.96 },
+        { k: 'density', label: 'Density', min: 2, max: 30, step: 1, def: 12 },
+        { k: 'weight', label: 'Weight', min: 0, max: 0.1, step: 0.001, def: 0.02 }
+      ],
+      uniforms: ['u_rays', 'u_decay', 'u_density', 'u_weight', 'u_time', 'u_texel'],
+      glsl:
+        'uniform float u_rays;uniform float u_decay;uniform float u_density;uniform float u_weight;uniform float u_time;uniform vec2 u_texel;\n' +
+        'void main(){\n' +
+        '  vec4 c=texture2D(textureSampler,vUV);\n' +
+        '  vec2 uv=vUV;\n' +
+        '  if(u_rays<=0.0){gl_FragColor=c;return;}\n' +
+        '  vec2 lightPos=vec2(0.5,0.52);\n' +
+        '  vec2 delta=uv-lightPos;\n' +
+        '  delta*=-u_density;\n' +
+        '  float illum=0.0;float decay=1.0;\n' +
+        '  for(int i=0;i<40;i++){\n' +
+        '    vec2 s=uv+delta;\n' +
+        '    vec3 cc=texture2D(textureSampler,s).rgb;\n' +
+        '    float l=dot(cc,vec3(0.2126,0.7152,0.0722));\n' +
+        '    illum+=l*decay;\n' +
+        '    delta*=u_decay;\n' +
+        '    decay*=0.985;\n' +
+        '    if(decay<0.01) break;\n' +
+        '  }\n' +
+        '  float rays=illum*u_weight*u_rays;\n' +
+        '  gl_FragColor=vec4(c.rgb+vec3(rays),c.a);\n' +
+        '}'
+    },
+    {
+      id: 'nightvision', name: 'Night Vision',
+      desc: 'Monochrome green intensifier with noise + vignette',
+      params: [
+        { k: 'gain', label: 'Gain', min: 0, max: 4, step: 0.05, def: 1.6 },
+        { k: 'vignette', label: 'Vignette', min: 0, max: 1, step: 0.01, def: 0.55 }
+      ],
+      uniforms: ['u_gain', 'u_vignette', 'u_time', 'u_texel'],
+      glsl:
+        'uniform float u_gain;uniform float u_vignette;uniform float u_time;uniform vec2 u_texel;\n' +
+        'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n' +
+        'void main(){\n' +
+        '  vec4 c=texture2D(textureSampler,vUV);\n' +
+        '  float l=dot(c.rgb,vec3(0.2126,0.7152,0.0722))*u_gain;\n' +
+        '  float g=pow(l,1.2);\n' +
+        '  float d=distance(vUV,vec2(0.5));\n' +
+        '  float vig=1.0-u_vignette*smoothstep(0.25,0.8,d);\n' +
+        '  vec2 cell=floor(vUV*vec2(320.0,180.0));\n' +
+        '  float n=hash(cell+floor(u_time*24.0))*0.12-0.06;\n' +
+        '  g=clamp(g+n,0.0,1.0);\n' +
+        '  gl_FragColor=vec4(vec3(g)*vec3(0.15,0.95,0.3)*vig,c.a);\n' +
+        '}'
+    },
+    {
+      id: 'analogtv', name: 'Analogue TV',
+      desc: 'Rolling RGBA split + noise band + NTSC jitter',
+      params: [
+        { k: 'roll', label: 'Colour roll', min: 0, max: 3, step: 0.01, def: 0.4 },
+        { k: 'noise', label: 'Noise', min: 0, max: 0.4, step: 0.005, def: 0.12 },
+        { k: 'scan', label: 'Scanline', min: 0, max: 1, step: 0.01, def: 0.2 }
+      ],
+      uniforms: ['u_roll', 'u_noise', 'u_scan', 'u_time', 'u_texel'],
+      glsl:
+        'uniform float u_roll;uniform float u_noise;uniform float u_scan;uniform float u_time;uniform vec2 u_texel;\n' +
+        'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' +
+        'void main(){\n' +
+        '  float t=u_time*50.0;\n' +
+        '  vec2 uv=vUV;\n' +
+        '  float roll=sin((uv.y*20.0)-t)*u_roll*0.02;\n' +
+        '  float r=texture2D(textureSampler,uv+vec2(roll,-roll)).r;\n' +
+        '  float g=texture2D(textureSampler,uv).g;\n' +
+        '  float b=texture2D(textureSampler,uv-vec2(roll)).b;\n' +
+        '  float n=hash(vec2(floor(uv.x*120.0),floor(uv.y*64.0)+floor(t*0.5)));\n' +
+        '  vec3 col=vec3(r,g,b)+(n-0.5)*u_noise*2.0;\n' +
+        '  float s=0.5+0.5*sin(uv.y*420.0*3.14159+t*3.0);\n' +
+        '  col*=mix(1.0,s,u_scan);\n' +
+        '  gl_FragColor=vec4(col,1.0);\n' +
+        '}'
+    },
+    {
+      id: 'oldfilm', name: 'Old Film',
+      desc: 'Faded sepia, strong grain, flicker & a scratch line',
+      params: [
+        { k: 'sepia', label: 'Sepia', min: 0, max: 1, step: 0.01, def: 0.75 },
+        { k: 'grain', label: 'Grain', min: 0, max: 0.5, step: 0.005, def: 0.15 },
+        { k: 'flicker', label: 'Flicker', min: 0, max: 1, step: 0.01, def: 0.2 }
+      ],
+      uniforms: ['u_sepia', 'u_grain', 'u_flicker', 'u_time', 'u_texel'],
+      glsl:
+        'uniform float u_sepia;uniform float u_grain;uniform float u_flicker;uniform float u_time;uniform vec2 u_texel;\n' +
+        'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' +
+        'void main(){\n' +
+        '  vec4 c=texture2D(textureSampler,vUV);\n' +
+        '  vec3 sep=vec3(dot(c.rgb,vec3(0.393,0.769,0.189)),dot(c.rgb,vec3(0.349,0.686,0.168)),dot(c.rgb,vec3(0.272,0.534,0.131)));\n' +
+        '  vec3 col=mix(c.rgb,sep,u_sepia);\n' +
+        '  float t=u_time*12.0;\n' +
+        '  float n=hash(vec2(floor(vUV.x*200.0),floor(vUV.y*200.0))+floor(t)*11.0);\n' +
+        '  col+=(n-0.5)*u_grain*2.0;\n' +
+        '  float flick=0.9+0.1*sin(t*5.0)+0.05*sin(t*13.0);\n' +
+        '  col*=mix(1.0,flick,u_flicker);\n' +
+        '  float d=distance(vUV,vec2(0.5));\n' +
+        '  col*=1.0-0.35*smoothstep(0.3,0.9,d);\n' +
+        '  gl_FragColor=vec4(col,1.0);\n' +
+        '}'
+    }

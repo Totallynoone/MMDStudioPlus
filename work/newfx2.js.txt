@@ -1,0 +1,86 @@
+    ,
+    {
+      id: 'tiltshift', name: 'Tilt Shift',
+      desc: 'Miniature / diorama blur band with adjustable focus',
+      params: [
+        { k: 'focus', label: 'Focus Y', min: 0, max: 1, step: 0.01, def: 0.5 },
+        { k: 'band', label: 'Sharp band', min: 0.02, max: 0.6, step: 0.01, def: 0.18 },
+        { k: 'blur', label: 'Blur', min: 0, max: 8, step: 0.1, def: 3.2 }
+      ],
+      uniforms: ['u_focus', 'u_band', 'u_blur', 'u_texel'],
+      glsl:
+        'uniform float u_focus;uniform float u_band;uniform float u_blur;uniform vec2 u_texel;\n' +
+        'void main(){\n' +
+        '  vec4 c=texture2D(textureSampler,vUV);\n' +
+        '  float d=abs(vUV.y-u_focus);\n' +
+        '  float k=smoothstep(u_band,u_band+0.26,d);\n' +
+        '  if(k<=0.001){gl_FragColor=c;return;}\n' +
+        '  vec3 acc=c.rgb;float w=1.0;\n' +
+        '  float r=u_blur*k;\n' +
+        '  for(int i=0;i<12;i++){\n' +
+        '    float a=6.2831853*float(i)/12.0;\n' +
+        '    vec2 o=vec2(cos(a),sin(a))*u_texel*r;\n' +
+        '    acc+=texture2D(textureSampler,vUV+o).rgb;w+=1.0;\n' +
+        '  }\n' +
+        '  gl_FragColor=vec4(acc/w,c.a);\n' +
+        '}'
+    },
+    {
+      id: 'hologram', name: 'Hologram',
+      desc: 'Sci-fi scanline shimmer + edge glow + chromatic fringe',
+      params: [
+        { k: 'scan', label: 'Scanlines', min: 0, max: 1, step: 0.01, def: 0.35 },
+        { k: 'glow', label: 'Edge glow', min: 0, max: 2, step: 0.01, def: 0.7 },
+        { k: 'flicker', label: 'Flicker', min: 0, max: 1, step: 0.01, def: 0.25 },
+        { k: 'tint', label: 'Cyan tint', min: 0, max: 1, step: 0.01, def: 0.6 }
+      ],
+      uniforms: ['u_scan', 'u_glow', 'u_flicker', 'u_tint', 'u_time', 'u_texel'],
+      glsl:
+        'uniform float u_scan;uniform float u_glow;uniform float u_flicker;uniform float u_tint;uniform float u_time;uniform vec2 u_texel;\n' +
+        'float lum(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}\n' +
+        'void main(){\n' +
+        '  vec4 c=texture2D(textureSampler,vUV);\n' +
+        '  vec2 t=u_texel*1.5;\n' +
+        '  float e=abs(lum(c.rgb)-lum(texture2D(textureSampler,vUV+vec2(t.x,0.0)).rgb));\n' +
+        '  e+=abs(lum(c.rgb)-lum(texture2D(textureSampler,vUV+vec2(0.0,t.y)).rgb));\n' +
+        '  float s=0.5+0.5*sin((vUV.y*u_texel.y*2.0*0.0025)-u_time*40.0);\n' +
+        '  float gl=0.5+0.5*sin((vUV.y*2.0)-u_time*3.0);\n' +
+        '  vec3 col=c.rgb+vec3(0.1,0.9,1.0)*e*u_glow*4.0;\n' +
+        '  col*=mix(1.0,s,u_scan)*mix(1.0,0.94+0.06*gl,u_flicker);\n' +
+        '  vec3 tint=vec3(0.55,0.95,1.0);\n' +
+        '  col=mix(col,col*tint*1.25,u_tint);\n' +
+        '  float f=0.95+0.05*sin(u_time*11.0)+0.02*sin(u_time*29.0);\n' +
+        '  col*=mix(1.0,f,u_flicker);\n' +
+        '  gl_FragColor=vec4(col,c.a);\n' +
+        '}'
+    },
+    {
+      id: 'dreamy', name: 'Dreamy Glow',
+      desc: 'Soft-focus mist halo + gentle lift (MME Diffusion-like)',
+      params: [
+        { k: 'soft', label: 'Soft focus', min: 0, max: 1, step: 0.01, def: 0.55 },
+        { k: 'lift', label: 'Lift', min: 0, max: 0.4, step: 0.005, def: 0.06 },
+        { k: 'warm', label: 'Warmth', min: 0, max: 1, step: 0.01, def: 0.35 }
+      ],
+      uniforms: ['u_soft', 'u_lift', 'u_warm', 'u_texel'],
+      glsl:
+        'uniform float u_soft;uniform float u_lift;uniform float u_warm;uniform vec2 u_texel;\n' +
+        'vec3 tap(vec2 uv){return texture2D(textureSampler,uv).rgb;}\n' +
+        'void main(){\n' +
+        '  vec4 c=texture2D(textureSampler,vUV);\n' +
+        '  vec2 r=u_texel*4.0;\n' +
+        '  vec3 acc=tap(vUV);\n' +
+        '  acc+=tap(vUV+vec2(r.x,0.0));acc+=tap(vUV-vec2(r.x,0.0));\n' +
+        '  acc+=tap(vUV+vec2(0.0,r.y));acc+=tap(vUV-vec2(0.0,r.y));\n' +
+        '  acc+=tap(vUV+vec2(r.x,r.y)*0.7);acc+=tap(vUV-vec2(r.x,r.y)*0.7);\n' +
+        '  acc+=tap(vUV+vec2(r.x,-r.y)*0.7);acc+=tap(vUV+vec2(-r.x,r.y)*0.7);\n' +
+        '  acc/=8.0;\n' +
+        '  vec3 blur=acc;\n' +
+        '  vec3 base=mix(c.rgb,blur,u_soft);\n' +
+        '  vec3 bloom=max(blur-0.62,0.0)*1.6;\n' +
+        '  vec3 col=base+bloom;\n' +
+        '  col=mix(col, col*vec3(1.06,1.0,0.92), u_warm);\n' +
+        '  col=col*(1.0-u_lift)+u_lift;\n' +
+        '  gl_FragColor=vec4(col,c.a);\n' +
+        '}'
+    }
