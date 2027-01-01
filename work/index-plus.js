@@ -2916,6 +2916,7 @@ setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e
   var bgWrap = document.createElement('div');
   bgWrap.id = 'mmd-bg-wrap';
   bgWrap.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;';
+  bgWrap.dataset.z = '0';
   document.body.appendChild(bgWrap);
 
   var lyricsWrap = document.createElement('div');
@@ -2929,6 +2930,24 @@ setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e
   function setBgMode(mode) {
     bgMode = (mode === 'image' || mode === 'video') ? mode : 'none';
     updateBg();
+    syncCanvasAlpha();
+  }
+
+  function syncCanvasAlpha() {
+    try {
+      var mmd = window.__MMD;
+      if (!mmd || !mmd.scene) return;
+      var scene = mmd.scene;
+      if (bgMode === 'image' || bgMode === 'video') {
+        scene.clearColor = new F(0, 0, 0, 0);
+        document.body.style.background = 'transparent';
+      } else {
+        scene.clearColor = new F(.04, .05, .09, 1);
+        document.body.style.background = '#0a0c14';
+      }
+    } catch (e) {
+      console.warn('[Plus] syncCanvasAlpha failed:', e);
+    }
   }
 
   function setBgImage(dataUrl) {
@@ -2943,6 +2962,7 @@ setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e
     if (bgVid) { bgVid.pause(); bgVid.style.display = 'none'; }
     if (bgImg) bgImg.style.display = 'block';
     updateBg();
+    syncCanvasAlpha();
   }
 
   function setBgVideo(dataUrl) {
@@ -2961,6 +2981,7 @@ setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e
     if (bgImg) bgImg.style.display = 'none';
     if (bgVid) { bgVid.style.display = 'block'; bgVid.play().catch(function(){}); }
     updateBg();
+    syncCanvasAlpha();
   }
 
   function setBgOpacity(v) {
@@ -2973,6 +2994,7 @@ setLyricsMode(e){try{window.__MMDplus&&window.__MMDplus.setLyricsMode(e)}catch(e
     if (bgImg) bgImg.style.display = 'none';
     if (bgVid) { bgVid.pause(); bgVid.style.display = 'none'; }
     updateBg();
+    syncCanvasAlpha();
   }
 
   function updateBg() {

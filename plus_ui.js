@@ -116,9 +116,9 @@
             var t = cache[i];
             if (!t) continue;
             if (alive[t.uniqueId]) continue;                 // still used by the scene
-            if (t._buffer) { t._buffer = null; freed++; }
-            if (typeof t.dispose === 'function' && t !== scene.environmentTexture) {
-              try { t.dispose(); } catch (e) {}
+            if (t === scene.environmentTexture) continue;    // keep the IBL environment
+            if (typeof t.dispose === 'function') {
+              try { t.dispose(); freed++; } catch (e) {}
             }
           }
         }
@@ -280,7 +280,7 @@
     ));
     body.appendChild(sec('TONEMAP',
       '<div class="ppu-row"><div class="ppu-g" id="ppu-tone">' +
-        btns([['aces','ACES'],['neutral','Neutral'],['off','Off']], 'ppu-tone', null).innerHTML +
+        btns([['film','ACES'],['neutral','Neutral'],['off','Off']], 'ppu-tone', null).innerHTML +
       '</div></div>'
     ));
 
@@ -353,7 +353,10 @@
 
     /* --- ShaderFX (MME-style post chain) --- */
     body.appendChild(sec('MME POST (SHADERFX)',
-      '<div class="ppu-hint">MME-style GLSL post chain. Tap a chip to toggle; the FX panel has detailed sliders.</div>' +
+      '<div class="ppu-row"><div class="ppu-lbl">Global strength</div><div class="ppu-g">' +
+        '<input id="ppu-sfx-str" class="ppu-slider" type="range" min="0" max="2" step="0.1" value="1">' +
+        '<span class="ppu-val" id="ppu-sfx-str-v">1.0</span>' +
+      '</div></div>' +
       '<div class="ppu-row"><div class="ppu-g" id="ppu-sfx">' +
         btns([
           ['bloomSoft','Soft Bloom'],['crossFilter','Star Cross'],['filmGrade','Film Grade'],
@@ -437,6 +440,13 @@
         btns([['neutral','Neutral'],['smile','Smile'],['eyesClosed','Eyes Closed'],
               ['angry','Angry'],['surprised','Surprised']], 'ppu-expr', null).innerHTML +
       '</div></div>' +
+      '<div class="ppu-row"><div class="ppu-lbl">Expression intensity</div><div class="ppu-g">' +
+        '<input id="ppu-expr-int" class="ppu-slider" type="range" min="0.1" max="1.5" step="0.05" value="1">' +
+        '<span class="ppu-val" id="ppu-expr-int-v">1.00</span>' +
+      '</div></div>' +
+      '<div class="ppu-row"><div class="ppu-lbl">Morph weight</div><div class="ppu-g" id="ppu-morph-list">' +
+        '<div class="ppu-hint">Loading morphs...</div>' +
+      '</div></div>' +
       '<div class="ppu-row"><div class="ppu-lbl">Blink</div><div class="ppu-g" id="ppu-blink">' +
         btns([['1','On'],['0','Off']], 'ppu-blink', null).innerHTML +
         '<input id="ppu-blink-rate" class="ppu-slider" type="range" min="0" max="60" step="1" value="12">' +
@@ -444,8 +454,14 @@
       '</div></div>' +
       '<div class="ppu-row"><div class="ppu-lbl">Audio-reactive</div><div class="ppu-g" id="ppu-audiorx">' +
         btns([['1','On'],['0','Off']], 'ppu-audiorx', null).innerHTML +
+        '<input id="ppu-beat-str" class="ppu-slider" type="range" min="0" max="2" step="0.1" value="1">' +
+        '<span class="ppu-val" id="ppu-beat-str-v">1.0</span>' +
       '</div></div>' +
-      '<div class="ppu-hint">Expressions call the app morph preset. Blink auto-animates eye-close morphs if present. Audio-reactive uses setBeatSync.</div>'
+      '<div class="ppu-row"><div class="ppu-lbl">Emotion presets</div><div class="ppu-g" id="ppu-emotion">' +
+        btns([['emo-cheerful','Cheerful'],['emo-shy','Shy'],['emo-angry','Angry'],
+              ['emo-love','Love'],['emo-calm','Calm'],['emo-energy','Energy']], 'ppu-emotion', null).innerHTML +
+      '</div></div>' +
+      '<div class="ppu-hint">Intensity applies to expression presets. Morph weight sliders populate after loading morphNames from the model.</div>'
     ));
 
     /* --- Stage FX --- */
@@ -772,9 +788,16 @@
     wireGrid('ppu-spotf', function (v) { run('setSpotlightFollow', v === '1'); });
 
     /* ---- Facial / Lip-sync wiring ---- */
-    var EXPR = { on: 'neutral' };
+    var EXPR = { on: 'neutral', intensity: 1 };
     wireGrid('ppu-expr', function (v) {
-      EXPR.on = v; run('expressionPreset', v);
+      EXPR.on = v;
+      if (v !== 'neutral') { run('expressionPreset', v); run('morph', v, EXPR.intensity); }
+      else { run('resetMorphs'); run('expressionPreset', 'neutral'); }
+    });
+    slide('ppu-expr-int', 'ppu-expr-int-v', 2, function (n) {
+      EXPR.intensity = n;
+      g('ppu-expr-int-v').textContent = n.toFixed(2);
+      if (EXPR.on !== 'neutral') { run('morph', EXPR.on, n); }
     });
     var BLINK = { on: false, rate: 12, next: 0, morphs: [] };
     wireGrid('ppu-blink', function (v) { BLINK.on = v === '1'; });
@@ -797,7 +820,76 @@
         setTimeout(function () { run('morph', eyes[0], 0); }, 80);
       }
     }
-    wireGrid('ppu-audiorx', function (v) { run('setBeatSync', v === '1'); });
+    // Build dynamic morph weight sliders
+    var MORPH_CACHE = [];
+    function buildMorphList() {
+      run('morphNames'); // deferred via callback below handled in shaderfx/refresh
+      if (MORPH_CACHE.length) return renderMorphList();
+      // try immediately
+      var names = run('morphNames');
+      if (names && typeof names === 'string') {
+        try { MORPH_CACHE = JSON.parse(names); renderMorphList(); } catch(e) {}
+      }
+    }
+    function renderMorphList() {
+      var container = g('ppu-morph-list');
+      if (!container) return;
+      var html = '';
+      if (!MORPH_CACHE.length) { html = '<div class="ppu-hint">No morphs found (load a model)</div>'; }
+      else {
+        MORPH_CACHE.forEach(function(name, i) {
+          html += '<div class="ppu-row"><div class="ppu-lbl" style="width:auto;max-width:120px">' +
+            escapeHtml(name) + '</div>' +
+            '<div class="ppu-g"><input id="ppu-morph-' + i + '" class="ppu-slider" type="range" min="0" max="1" step="0.01" value="0">' +
+            '<span class="ppu-val" id="ppu-morph-v-' + i + '">0.00</span></div></div>';
+        });
+      }
+      container.innerHTML = html;
+      MORPH_CACHE.forEach(function(name, i) {
+        var inp = g('ppu-morph-' + i);
+        var lab = g('ppu-morph-v-' + i);
+        if (!inp || !lab) return;
+        inp.addEventListener('input', function () {
+          var v = Number(inp.value);
+          lab.textContent = v.toFixed(2);
+          run('morph', name, v);
+        });
+      });
+    }
+    function escapeHtml(s) { return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+    wireGrid('ppu-audiorx', function (v) {
+      run('setBeatSync', v === '1');
+    });
+    slide('ppu-beat-str', 'ppu-beat-str-v', 1, function (n) {
+      run('setBeatStrength', n);
+      g('ppu-beat-str-v').textContent = n.toFixed(1);
+    });
+    // Emotion presets
+    wireGrid('ppu-emotion', function (v) {
+      switch (v) {
+        case 'emo-cheerful': run('expressionPreset','smile'); run('morph','smile',1); run('setToneMappingStyle','neutral'); run('applyFilterPreset','vivid'); break;
+        case 'emo-shy': run('expressionPreset','eyesClosed'); run('morph','eyesClosed',0.8); run('applyFilterPreset','soft'); break;
+        case 'emo-angry': run('expressionPreset','angry'); run('morph','angry',1); run('applyFilterPreset','cinema'); break;
+        case 'emo-love': run('expressionPreset','smile'); run('morph','smile',0.7); run('applyFilterPreset','soft'); break;
+        case 'emo-calm': run('expressionPreset','neutral'); run('resetMorphs'); run('applyFilterPreset','neutral'); break;
+        case 'emo-energy': run('expressionPreset','surprised'); run('morph','surprised',1); run('applyFilterPreset','cinema'); break;
+      }
+    });
+
+    // Global ShaderFX strength
+    slide('ppu-sfx-str', 'ppu-sfx-str-v', 1, function (n) {
+      safe(function () {
+        if (!window.ShaderFX) return;
+        window.ShaderFX.list().forEach(function (x) {
+          if (x.enabled) { window.ShaderFX.setParam(x.id, 'strength', n); }
+        });
+      });
+    });
+
+    // Rebuild morph list when sheet opens (so morphNames is available)
+    g('ppu-pill').addEventListener('click', function () {
+      setTimeout(buildMorphList, 300);
+    });
     var _origRefreshStats = refreshStats;
     refreshStats = function(force) {
       _origRefreshStats(force);
@@ -846,7 +938,7 @@
     g('ppu-record-stop').addEventListener('click', function () { run('recordStop'); });
     g('ppu-export-model').addEventListener('click', function () { run('exportModel'); });
     g('ppu-export-settings').addEventListener('click', function () { run('exportSettings'); });
-    slide('ppu-vol', 'ppu-vol-v', 0, function (n) { run('setVolume', n / 100); });
+    slide('ppu-vol', 'ppu-vol-v', 0, function (n) { run('volume', n / 100); });
 
     /* ---- Stage FX wiring (chips toggle individual effects) ---- */
     var STAGE = { stagelights:false, ribbon:false, sparks:false, fireworks:false, candles:false,

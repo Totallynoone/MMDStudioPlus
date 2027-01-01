@@ -1,12 +1,11 @@
 <!DOCTYPE html>
-<html><head><style>
-body{margin:0;background:linear-gradient(135deg,#0a0c14 0%,#1c2a4a 50%,#0a0c14 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;color:#dfe4ff}
-h1{font-size:4em;margin:0 0 .2em;text-shadow:0 0 20px #4a90d9,0 0 40px #2563a8}
-p{font-size:1.4em;opacity:.7;margin:0}
-.tag{margin-top:1em;padding:.3em 1em;border-radius:4px;background:rgba(74,144,217,.2);border:1px solid #4a90d9;font-size:.9em}
-</style></head><body>
-<h1>MMD Studio+</h1>
-<p>Background images &amp; video | Lyrics overlay | ShaderFX | Emotional presets</p>
-<div class="tag">v9 · Android · WebGL · Babylon.js</div>
-</body></html></HTMLEOF
-echo "HTML created"
+<html><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MMD Studio+ Banner Generator</title>
+<style>body{font-family:system-ui,sans-serif;background:#0a0c14;color:#dfe4ff;padding:2em}</style>
+</head><body>
+<h1>MMD Studio+ v9</h1>
+<p>Open this file in a browser, then use browser screenshot or rsvg-convert to generate banner.png</p>
+<pre>rsvg-convert --width=1200 --height=400 banner.html &gt; banner.png</pre>
+</body></html>

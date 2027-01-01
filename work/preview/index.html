@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MMD Studio+ UI Preview v9</title>
 <style>html,body{margin:0;height:100%;background:#0a0c14;color:#dfe4ff;font:14px system-ui,sans-serif}
@@ -9,11 +9,11 @@
 #bg p{position:absolute;left:16px;top:14px;color:#7f88b3;font-size:12px}</style>
 </head>
 <body>
-<div id="bg"><p>MMD Studio+ v9 — preview harness (stub MMDAPI)</p></div>
+<div id="bg"><p>MMD Studio+ v9 — preview harness</p></div>
 <script>
 var LOG = [];
 function stub(name){ return function(){ LOG.push([name].concat(Array.prototype.slice.call(arguments))); console.log('[MMDAPI]', name, Array.prototype.slice.call(arguments)); return JSON.stringify({ok:true}); }; }
-window.MMDAPI = new Proxy({
+window.MMDAPI = {
   version: function(){ return '1.0.1'; },
   setFpsCap: stub('setFpsCap'),
   getFpsCap: function(){ return JSON.stringify({fpsCap: 90}); },
@@ -84,7 +84,6 @@ window.MMDAPI = new Proxy({
   setHandBlossoms: stub('setHandBlossoms'),
   setHandRibbon: stub('setHandRibbon'),
   setHandSparks: stub('setHandSparks'),
-  setHandThreads: stub('setHandThreads'),
   setHeadFollow: stub('setHeadFollow'),
   setHolyLight: stub('setHolyLight'),
   setLaserEyes: stub('setLaserEyes'),
@@ -97,20 +96,6 @@ window.MMDAPI = new Proxy({
   setCascadedShadows: stub('setCascadedShadows'),
   setSpotGobo: stub('setSpotGobo'),
   setStylized: stub('setStylized'),
-}, { get: function(t,k){ if (k in t) return t[k]; return stub(String(k)); } });
-
-window.__MMD = { engine:{ getLoadedTexturesCache: function(){ return []; } }, scene:{ textures:[] } };
-
-window.__sfxLog = [];
-window.ShaderFX = {
-  list: function(){ return [
-    {id:'bloomSoft',enabled:true},{id:'filmGrade',enabled:true},{id:'tonemap',enabled:false},
-    {id:'anamorphic',enabled:false},{id:'filmburn',enabled:false},{id:'vhs',enabled:false},
-    {id:'glitch',enabled:false},{id:'lensdirt',enabled:false},{id:'bokeh',enabled:false}
-  ]; },
-  enable: function(id,on){ window.__sfxLog.push(['enable',id,on]); },
-  setParam: function(){ window.__sfxLog.push(['setParam'].concat(Array.prototype.slice.call(arguments))); },
-  open: function(){ window.__sfxLog.push(['open']); }
 };
 </script>
 <script src="plus_ui.js"></script>

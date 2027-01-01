@@ -3,7 +3,7 @@
   'use strict';
   var bgWrap = document.createElement('div');
   bgWrap.id = 'mmd-bg-wrap';
-  bgWrap.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;';
+  bgWrap.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;';
   document.body.appendChild(bgWrap);
   var lyricsWrap = document.createElement('div');
   lyricsWrap.id = 'mmd-lyrics-wrap';

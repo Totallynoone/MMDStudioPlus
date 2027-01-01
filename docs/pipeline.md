@@ -57,11 +57,11 @@ The `patch_plus.py` script **regenerates the entire `index-plus.js`** from `inde
 - Adds to MMDAPI object (`i`):
   - `setBgImage`, `setBgVideo`, `setBgOpacity`, `clearBg`
   - `setLyrics`, `setLyricsStyle`, `setLyricsMode`, `setLyricsProgress`, `clearLyrics`
-- Updates replay/persist list (`replayList`) to include new methods
+- Updates replay/persist list (`replayList`) — bg image/video methods are EXCLUDED
 - Appends **Background & Lyrics Runtime** (`window.__MMDplus`):
   - DOM creation (`#mmd-bg-wrap`, `#mmd-lyrics-wrap`)
   - `setBgMode` (solid/image/video/transparent)
-  - `renderLyrics` (LRC-style scroll with active-line highlight)
+  - `renderLyrics` (manual text with line highlighting, no LRC timing)
   - `escapeHtml` helper
 - Appends **Expression & Morph Intensity Runtime** (`window.__MMDplusExpr`):
   - `setExpressionIntensity(mult)`
@@ -107,9 +107,9 @@ Run against the final APK bundle (`assets/web/assets/index--4LioPaa.js`):
 
 | Property | Value |
 |----------|-------|
-| Keystore | `mmdplus.keystore` |
+| Keystore | `mmdplus.keystore` (not in Git) |
 | Alias | `modkey` |
-| Store/Key password | `android` |
+| Store/Key password | *See local secrets* |
 | Schemes | v1, v2, v3 |
 
 **⚠️ Different from original MMD Studio** — uninstall required for fresh install.
