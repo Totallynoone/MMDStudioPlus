@@ -72,11 +72,11 @@ The `patch_plus.py` script **regenerates the entire `index-plus.js`** from `inde
 ### Scripts NOT used in v9
 - `patch_v4.py`, `patch_v5.py`, `patch_v7.py`, `patch_v8.py` — superseded by v9 pipeline
 
-## Verification Checklist (49/49 checks)
+## Verification Checklist (presence checks)
 
 Run against the final APK bundle (`assets/web/assets/index--4LioPaa.js`):
 
-### Panel `run()` calls (18)
+### Panel `run()` calls (13 core + 5 optional)
 - `screenshot`, `recordStart`, `recordStop`, `recordCameraPath`, `cameraPathKeyframes`
 - `exportModel`, `exportSettings`, `play`, `pause`, `stop`, `resetCamera`, `resetMorphs`
 - `morphNames`, `perf`, `getFpsCap`, `physicsReset`
@@ -100,6 +100,8 @@ Run against the final APK bundle (`assets/web/assets/index--4LioPaa.js`):
 ### ShaderFX
 - 22 effects defined
 - Global `sfx-str` slider wired
+
+> **Note:** These are structural presence checks, not functional integration tests. Functional verification requires running the APK on device.
 
 ## Signing
 

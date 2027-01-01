@@ -116,9 +116,9 @@
             var t = cache[i];
             if (!t) continue;
             if (alive[t.uniqueId]) continue;                 // still used by the scene
-            if (t._buffer) { t._buffer = null; freed++; }
-            if (typeof t.dispose === 'function' && t !== scene.environmentTexture) {
-              try { t.dispose(); } catch (e) {}
+            if (t === scene.environmentTexture) continue;    // keep the IBL environment
+            if (typeof t.dispose === 'function') {
+              try { t.dispose(); freed++; } catch (e) {}
             }
           }
         }
@@ -280,7 +280,7 @@
     ));
     body.appendChild(sec('TONEMAP',
       '<div class="ppu-row"><div class="ppu-g" id="ppu-tone">' +
-        btns([['aces','ACES'],['neutral','Neutral'],['off','Off']], 'ppu-tone', null).innerHTML +
+        btns([['film','ACES'],['neutral','Neutral'],['off','Off']], 'ppu-tone', null).innerHTML +
       '</div></div>'
     ));
 
@@ -870,7 +870,7 @@
         case 'emo-cheerful': run('expressionPreset','smile'); run('morph','smile',1); run('setToneMappingStyle','neutral'); run('applyFilterPreset','vivid'); break;
         case 'emo-shy': run('expressionPreset','eyesClosed'); run('morph','eyesClosed',0.8); run('applyFilterPreset','soft'); break;
         case 'emo-angry': run('expressionPreset','angry'); run('morph','angry',1); run('applyFilterPreset','cinema'); break;
-        case 'emo-love': run('expressionPreset','smile'); run('morph','smile',0.7); run('applyFilterPreset','pastel'); break;
+        case 'emo-love': run('expressionPreset','smile'); run('morph','smile',0.7); run('applyFilterPreset','soft'); break;
         case 'emo-calm': run('expressionPreset','neutral'); run('resetMorphs'); run('applyFilterPreset','neutral'); break;
         case 'emo-energy': run('expressionPreset','surprised'); run('morph','surprised',1); run('applyFilterPreset','cinema'); break;
       }
@@ -938,7 +938,7 @@
     g('ppu-record-stop').addEventListener('click', function () { run('recordStop'); });
     g('ppu-export-model').addEventListener('click', function () { run('exportModel'); });
     g('ppu-export-settings').addEventListener('click', function () { run('exportSettings'); });
-    slide('ppu-vol', 'ppu-vol-v', 0, function (n) { run('setVolume', n / 100); });
+    slide('ppu-vol', 'ppu-vol-v', 0, function (n) { run('volume', n / 100); });
 
     /* ---- Stage FX wiring (chips toggle individual effects) ---- */
     var STAGE = { stagelights:false, ribbon:false, sparks:false, fireworks:false, candles:false,

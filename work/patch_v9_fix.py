@@ -1,9 +1,10 @@
-# Patch base_plus.js -> index-plus.js:
+# Patch index-plus.js (output of patch_plus.py) -> final index-plus.js:
 #  1. inject bg/lyrics API wrappers into MMDAPI (before the replay array)
 #  2. update the replay list to include the new methods
 #  3. append the Background & Lyrics runtime (defines window.__MMDplus)
+# NOTE: reads index-plus.js (patch_plus.py output); never base_plus.js (does not exist).
 
-s = open('base_plus.js').read()
+s = open('index-plus.js').read()
 
 # ---- 1. new API wrappers ----
 new_api = ''',
@@ -25,7 +26,7 @@ s = s.replace(marker, new_api + '},a=`msaa.fxaa.dpr.bloom')
 
 # ---- 2. replay list ----
 old_seg = '.setBlushSweatParam.fov.autoRotate'
-new_seg = '.setBlushSweatParam.setBgImage.setBgVideo.setBgOpacity.clearBg.setLyrics.setLyricsStyle.clearLyrics.setLyricsProgress.setLyricsMode.fov.autoRotate'
+new_seg = '.setBlushSweatParam.setBgOpacity.clearBg.setLyrics.setLyricsStyle.clearLyrics.setLyricsProgress.setLyricsMode.fov.autoRotate'
 assert s.count(old_seg) == 1, f"replay seg count: {s.count(old_seg)}"
 s = s.replace(old_seg, new_seg)
 
@@ -37,7 +38,7 @@ runtime_code = '''
 
   var bgWrap = document.createElement('div');
   bgWrap.id = 'mmd-bg-wrap';
-  bgWrap.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;';
+  bgWrap.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;';
   document.body.appendChild(bgWrap);
 
   var lyricsWrap = document.createElement('div');

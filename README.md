@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/build-v9-success?style=for-the-badge" alt="v9">
   <img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="MIT">
   <img src="https://img.shields.io/badge/status-verified-success?style=for-the-badge" alt="Verified">
-  <img src="https://img.shields.io/badge/checks-49%2F49-brightgreen?style=for-the-badge" alt="49/49 checks">
+  <img src="https://img.shields.io/badge/Audit-B2%20(Critical%2FHigh%20bugs%20fixed)-success?style=for-the-badge" alt="Audit">
 </p>
 
 ---
@@ -22,8 +22,8 @@
 | Feature | Status |
 |---------|--------|
 | Background image/video/opacity | ✅ Fixed in v9 |
-| Pre-synced lyrics with scroll | ✅ Fixed in v9 |
-| All 18 panel controls functional | ✅ |
+| Lyrics overlay (manual text input) | ✅ (not pre-synced LRC) |
+| All panel controls functional | ✅ (18 controls, 13 core) |
 | Emotion presets (Cheerful / Shy / Angry / Love / Calm / Energy) | ✅ |
 | Per-morph sliders | ✅ |
 | Expression intensity | ✅ |
@@ -63,11 +63,10 @@
 cd work
 python3 patch_plus.py        # regenerates index-plus.js (base)
 python3 patch_v9_fix.py      # adds bg/lyrics runtime + intensity helpers
-node --check index-plus.js   # syntax check
 # ... repack & sign (see docs/pipeline.md)
 ```
 
-**Never run `patch_plus.py` after `patch_v9_fix.py`** — it wipes the bg/lyrics bridge (this is exactly the v8 bug).
+**Build order is critical** — never run `patch_plus.py` after `patch_v9_fix.py` (this is exactly the v8 bug).
 
 ---
 
