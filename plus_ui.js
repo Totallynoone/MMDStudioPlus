@@ -164,6 +164,8 @@
       '.ppu-sec{margin-top:12px}',
       '.ppu-sec>h4{margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8f97c2}',
       '.ppu-row{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}',
+
+'.ppu-ta{width:100%;padding:8px 10px;font:14px system-ui,sans-serif;background:#1a2333;color:#dfe4ff;border:1px solid #2d3748;border-radius:4px;box-sizing:border-box;resize:vertical;min-height:36px;white-space:pre-wrap;}',
       '.ppu-lbl{width:118px;flex:none;font-size:12px;color:#c3c9f5;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
       '.ppu-val{margin-left:auto;font-size:11px;color:#8f97c2;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}',
       '.ppu-g{display:flex;gap:6px;flex:1;flex-wrap:wrap}',
@@ -497,8 +499,13 @@
         '<input id="ppu-lyrics" class="ppu-slider" type="range" min="0" max="100" step="1" value="0">' +
         '<span class="ppu-val" id="ppu-lyrics-v">0</span>' +
       '</div></div>' +
+      '<div class="ppu-row ppu-lyrics-editor" id="ppu-lyrics-editor" style="display:none;">' +
+        '<textarea id="ppu-lyrics-ta" class="ppu-ta" rows="4" placeholder="Enter lyrics (one line per line)"></textarea>' +
+      '</div>' +
       '<div class="ppu-row"><div class="ppu-g">' +
-        '<button type="button" class="ppu-btn" id="ppu-lyrics-set">Set Lyrics</button>' +
+        '<button type="button" class="ppu-btn" id="ppu-lyrics-set">Edit Lyrics</button>' +
+        '<button type="button" class="ppu-btn" id="ppu-lyrics-ok" style="display:none;">Apply</button>' +
+        '<button type="button" class="ppu-btn" id="ppu-lyrics-cancel" style="display:none;">Cancel</button>' +
         '<button type="button" class="ppu-btn" id="ppu-lyrics-clear">Clear Lyrics</button>' +
       '</div></div>' +
       '<div class="ppu-row"><div class="ppu-lbl">Style</div><div class="ppu-g" id="ppu-lyrics-style">' +
@@ -906,8 +913,14 @@
 
     // Lyrics
     slide('ppu-lyrics', 'ppu-lyrics-v', 0, function (n) { run('setLyricsProgress', n / 100); });
-    g('ppu-lyrics-set').addEventListener('click', function () { setLyricsPrompt(); });
-    g('ppu-lyrics-clear').addEventListener('click', function () { run('clearLyrics'); });
+    g('ppu-lyrics-set').addEventListener('click', function () { setLyricsEditor(true); });
+    g('ppu-lyrics-ok').addEventListener('click', function () { setLyricsEditor(false, true); });
+    g('ppu-lyrics-cancel').addEventListener('click', function () { setLyricsEditor(false, false); });
+    g('ppu-lyrics-clear').addEventListener('click', function () {
+      setLyricsEditor(false, false);
+      run('clearLyrics');
+      var ta = g('ppu-lyrics-ta'); if (ta) ta.value = '';
+    });
     wireGrid('ppu-lyrics-style', function (v) { run('setLyricsMode', v); });
 
     function pickFile(accept, callback) {
@@ -923,9 +936,30 @@
       };
       input.click();
     }
-    function setLyricsPrompt() {
-      var text = prompt('Enter lyrics (one line per line):');
-      if (text) run('setLyrics', text);
+    /* In-panel multiline lyrics editor (replaces window.prompt, broken in Android WebView) */
+    function setLyricsEditor(open, apply) {
+      var ed = g('ppu-lyrics-editor'), ta = g('ppu-lyrics-ta');
+      var bSet = g('ppu-lyrics-set'), bOk = g('ppu-lyrics-ok'), bCancel = g('ppu-lyrics-cancel');
+      if (!ed || !ta || !bSet || !bOk || !bCancel) return;
+      if (open) {
+        ta.value = window.__MMDplusLyricsCache || '';
+        ed.style.display = '';
+        bSet.style.display = 'none';
+        bOk.style.display = '';
+        bCancel.style.display = '';
+        try { ta.focus(); } catch (e) {}
+        return;
+      }
+      if (apply) {
+        var text = ta.value || '';
+        window.__MMDplusLyricsCache = text;
+        if (text.trim()) run('setLyrics', text);
+        else run('clearLyrics');
+      }
+      ed.style.display = 'none';
+      bSet.style.display = '';
+      bOk.style.display = 'none';
+      bCancel.style.display = 'none';
     }
     /* ---- Camera Path wiring ---- */
     g('ppu-record-camera').addEventListener('click', function () { run('recordCameraPath'); });
@@ -991,7 +1025,7 @@
     wireGrid('ppu-turn', function (v) { run('setTurntable', v === '1'); });
 
     // RAM controls
-    var ramAuto = true; ui.ramAuto = ramAuto; ui.ramDirty = 0;
+    var ramAuto = false; ui.ramAuto = ramAuto; ui.ramDirty = 0;
     function markRamBtn() {
       var b = g('ppu-ram-auto');
       if (b) { b.textContent = 'Auto-clean: ' + (ui.ramAuto ? 'ON' : 'OFF'); b.classList.toggle('ppu-on', !!ui.ramAuto); }
